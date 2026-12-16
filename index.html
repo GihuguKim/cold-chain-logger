@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cold-chain-logger</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div>
+      <h1>Cold-Chain Telemetry Logger</h1>
+      <p class="subtitle">Mandatory Storage Range: +2.0°C to +8.0°C | Offline IndexedDB Vault</p>
+    </div>
+    <div class="header-actions">
+      <button type="button" id="run-tests-btn" class="btn btn-secondary">Run Self-Tests (5/5)</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="test-results-banner" class="banner hidden" aria-live="polite"></section>
+
+    <div class="grid-layout">
+      <section class="card" aria-labelledby="entry-heading">
+        <h2 id="entry-heading">Log Temperature Reading</h2>
+        <form id="reading-form" novalidate>
+          <div class="form-group">
+            <label for="clinic-id">Clinic / Unit ID *</label>
+            <input type="text" id="clinic-id" name="clinicId" placeholder="e.g., BJM-CLINIC-01" required />
+          </div>
+
+          <div class="form-group">
+            <label for="batch-id">Vaccine / Blood Batch ID *</label>
+            <input type="text" id="batch-id" name="batchId" placeholder="e.g., VAC-2026-04" required />
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="temperature-c">Temperature (°C) *</label>
+              <input type="number" id="temperature-c" name="temperatureC" step="0.1" placeholder="e.g., 4.2" required />
+            </div>
+
+            <div class="form-group">
+              <label for="timestamp-local">Reading Time (Local -&gt; Stored UTC) *</label>
+              <input type="datetime-local" id="timestamp-local" name="timestampLocal" required />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="notes">Operator Notes (Optional)</label>
+            <input type="text" id="notes" name="notes" placeholder="e.g., Backup solar battery active" />
+          </div>
+
+          <div id="form-error" class="error-msg hidden" role="alert"></div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Record Reading</button>
+            <button type="button" id="reset-time-btn" class="btn btn-secondary">Set Time to Now</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card" aria-labelledby="audit-heading">
+        <h2 id="audit-heading">Tamper-Evident Audit &amp; Export</h2>
+        <p class="help-text">
+          Exports include a deterministic SHA-256 cryptographic signature. Any single-character edit will fail verification.
+        </p>
+
+        <div class="audit-controls">
+          <button type="button" id="export-json-btn" class="btn btn-primary">Download Signed JSON Log</button>
+
+          <div class="verify-box">
+            <label for="verify-file-input" class="file-label">Verify Exported JSON File</label>
+            <input type="file" id="verify-file-input" accept=".json,application/json" />
+          </div>
+        </div>
+
+        <div id="verification-banner" class="banner hidden" aria-live="polite"></div>
+      </section>
+    </div>
+
+    <section class="card timeline-section" aria-labelledby="log-heading">
+      <div class="section-header">
+        <h2 id="log-heading">Cold-Chain Audit Timeline</h2>
+        <span id="record-count" class="count-pill">0 Readings</span>
+      </div>
+
+      <div class="table-wrapper">
+        <table id="readings-table">
+          <thead>
+            <tr>
+              <th>UTC Timestamp</th>
+              <th>Clinic ID</th>
+              <th>Batch ID</th>
+              <th>Temp (°C)</th>
+              <th>Status</th>
+              <th>Notes / Fault Details</th>
+            </tr>
+          </thead>
+          <tbody id="readings-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>
