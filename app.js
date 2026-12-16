@@ -1,12 +1,4 @@
-import {
-  validateAndBuildReading,
-  buildAuditTimeline,
-  createSignedExport,
-  verifyExportChecksum
-} from "./coldchainengine.js";
-import { putReading, getAllReadings } from "./storage.js";
-import { renderTimelineTable, showBanner, showFormError } from "./ui.js";
-import { runAllAcceptanceTests } from "../tests/runTests.js";
+import {evaluateReading} from '.coldchainengine.js'
 
 const form = document.getElementById("reading-form");
 const clinicInput = document.getElementById("clinic-id");
@@ -44,9 +36,11 @@ resetTimeBtn.addEventListener("click", () => {
   setDefaultDateTimeLocal();
 });
 
-form.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  showFormError(formErrorEl, "");
+formEl.addEventListener('submit', async (event) => {
+  event.preventDefault(); // Stops browser GET reload immediately
+  // Validate inputs -> compute status -> save to IndexedDB -> re-render UI
+});
+
 
   try {
     const parsedTimeMs = timeInput.value ? new Date(timeInput.value).getTime() : NaN;
@@ -65,8 +59,7 @@ form.addEventListener("submit", async (event) => {
     await refreshLedger();
   } catch (err) {
     showFormError(formErrorEl, err.message);
-  }
-});
+  };
 
 exportBtn.addEventListener("click", async () => {
   try {
