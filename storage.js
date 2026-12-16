@@ -1,81 +1,48 @@
-const DB_NAME = "ColdChainDB";
+const DB_NAME = "ColdChainTelemetryDB";
 const DB_VERSION = 1;
-const READINGS_STORE = "readings";
-const AUDIT_META_STORE = "auditMeta";
+const STORE_NAME = "readings";
 
-export function openDB() {
+function openDatabase() {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(DB_NAME, DB_VERSION);
 
     request.onupgradeneeded = (event) => {
       const db = event.target.result;
-      if (!db.objectStoreNames.contains(READINGS_STORE)) {
-        const readingsStore = db.createObjectStore(READINGS_STORE, { keyPath: "id" });
-        readingsStore.createIndex("timestampMs", "timestampMs", { unique: false });
-        readingsStore.createIndex("clinicId", "clinicId", { unique: false });
-      }
-      if (!db.objectStoreNames.contains(AUDIT_META_STORE)) {
-        db.createObjectStore(AUDIT_META_STORE, { keyPath: "key" });
+      if (!db.objectStoreNames.contains(STORE_NAME)) {
+        const store = db.createObjectStore(STORE_NAME, { keyPath: "id" });
+        store.createIndex("timestampMs", "timestampMs", { unique: false });
+        store.createIndex("clinicId", "clinicId", { unique: false });
+        store.createIndex("batchId", "batchId", { unique: false });
       }
     };
 
     request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error || new Error("Failed to open ColdChainDB."));
+    request.onerror = () => reject(request.error || new Error("Failed to open IndexedDB."));
   });
 }
 
 export async function putReading(reading) {
-  const db = await openDB();
+  const db = await openDatabase();
   return new Promise((resolve, reject) => {
-    const tx = db.transaction([READINGS_STORE, AUDIT_META_STORE], "readwrite");
-    tx.objectStore(READINGS_STORE).put(reading);
-    tx.objectStore(AUDIT_META_STORE).put({
-      key: "lastWriteUtc",
-      value: new Date().toISOString()
-    });
+    const tx = db.transaction(STORE_NAME, "readwrite");
+    const store = tx.objectStore(STORE_NAME);
+    const request = store.put(reading);
 
-    tx.oncomplete = () => {
-      db.close();
-      resolve(reading);
-    };
-    tx.onerror = () => {
-      db.close();
-      reject(tx.error || new Error("Failed to write reading to IndexedDB."));
-    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error("Failed to save reading."));
+    tx.oncomplete = () => db.close();
   });
 }
 
 export async function getAllReadings() {
-  const db = await openDB();
+  const db = await openDatabase();
   return new Promise((resolve, reject) => {
-    const tx = db.transaction(READINGS_STORE, "readonly");
-    const request = tx.objectStore(READINGS_STORE).getAll();
+    const tx = db.transaction(STORE_NAME, "readonly");
+    const store = tx.objectStore(STORE_NAME);
+    const request = store.getAll();
 
-    request.onsuccess = () => {
-      db.close();
-      const sorted = (request.result || []).sort((a, b) => a.timestampMs - b.timestampMs);
-      resolve(sorted);
-    };
-    request.onerror = () => {
-      db.close();
-      reject(request.error || new Error("Failed to read logs from IndexedDB."));
-    };
-  });
-}
-
-export async function deleteReading(id) {
-  const db = await openDB();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(READINGS_STORE, "readwrite");
-    tx.objectStore(READINGS_STORE).delete(id);
-
-    tx.oncomplete = () => {
-      db.close();
-      resolve(true);
-    };
-    tx.onerror = () => {
-      db.close();
-      reject(tx.error || new Error("Failed to delete reading from IndexedDB."));
-    };
+    request.onsuccess = () => resolve(request.result || []);
+    request.onerror = () => reject(request.error || new Error("Failed to load readings."));
+    tx.oncomplete = () => db.close();
   });
 }
