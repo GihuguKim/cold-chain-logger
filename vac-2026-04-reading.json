@@ -1,0 +1,9 @@
+{
+  "id": "uuid-or-timestamp-key",
+  "clinicId": "BJM-CLINIC-01",
+  "batchId": "VAC-2026-04",
+  "temperatureC": 4.5,
+  "timestampMs": 1797344340000,
+  "status": "OK",
+  "notes": "Morning generator check"
+}
